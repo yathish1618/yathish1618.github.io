@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India's Crude Oil Imports 2000–2025</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --accent: #f0a500;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  header {
+    padding: 14px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .title-block { flex: 1; }
+
+  .tabs-container { flex: 0 1 auto; display: flex; gap: 8px; }
+  
+  .tab-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 6px 14px; border-radius: 4px; cursor: pointer; transition: all 0.2s; letter-spacing: 1px; }
+  .tab-btn.active { background: rgba(255,255,255,0.08); color: var(--accent); border-color: var(--accent); }
+  .tab-btn:hover:not(.active) { background: rgba(255,255,255,0.04); color: var(--text); }
+
+  .title-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(20px, 3vw, 40px);
+    letter-spacing: 3px;
+    line-height: 1;
+  }
+
+  .subtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    margin-top: 3px;
+  }
+
+  .dep-badge {
+    flex: 1;
+    text-align: right;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    line-height: 1.6;
+  }
+
+  .dep-badge strong {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    display: block;
+    line-height: 1;
+  }
+
+  .main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* LEGEND */
+  .legend-panel {
+    width: 190px;
+    min-width: 150px;
+    border-right: 1px solid var(--border);
+    padding: 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .legend-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 5px 6px;
+    border-radius: 4px;
+    transition: background 0.12s;
+    user-select: none;
+  }
+
+  .legend-item:hover { background: rgba(255,255,255,0.04); }
+  .legend-item.dimmed { opacity: 0.22; }
+
+  .leg-swatch {
+    width: 20px;
+    height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .leg-swatch::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: inherit;
+  }
+
+  .leg-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .leg-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    min-width: 34px;
+    text-align: right;
+  }
+
+  .leg-hint {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    padding: 8px 6px 2px;
+    line-height: 1.7;
+    opacity: 0.7;
+    margin-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* CHART */
+  .chart-area {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 20px 0 12px;
+  }
+
+  .chart-container {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  .chart-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    overflow: visible;
+  }
+
+  /* TOOLTIP */
+  .tooltip {
+    position: absolute;
+    background: rgba(12,12,22,0.97);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 10px 13px;
+    font-family: 'IBM Plex Mono', monospace;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+    z-index: 50;
+    min-width: 190px;
+    border-radius: 4px;
+    backdrop-filter: blur(8px);
+  }
+
+  .tooltip.vis { opacity: 1; }
+
+  .tt-year {
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+
+  .tt-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    margin: 3px 0;
+  }
+
+  .tt-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .tt-name { flex: 1; color: var(--muted); }
+  .tt-val  { color: var(--text); font-weight: 700; }
+
+  /* FOOTER */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 7px 20px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .footer-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    opacity: 0.55;
+  }
+
+  .sources-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+    z-index: 10;
+  }
+
+  .sources-btn:hover { background: var(--accent); color: #000; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.78);
+    backdrop-filter: blur(5px);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: #13131e;
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 26px 30px;
+    max-width: 600px;
+    width: 92%;
+    max-height: 82vh;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .modal h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+  }
+
+  .modal-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .src-item { margin-bottom: 14px; }
+  .src-org  { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--accent); letter-spacing: 1.5px; margin-bottom: 2px; }
+  .src-title{ font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .src-desc { font-size: 11px; color: var(--muted); line-height: 1.55; margin-bottom: 4px; }
+  .src-item a{ font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #4db8ff; text-decoration: none; word-break: break-all; border-bottom: 1px solid rgba(77,184,255,0.3); }
+  .src-item a:hover { border-color: #4db8ff; }
+  .src-div  { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+  .modal-close {
+    position: absolute; top: 14px; right: 14px;
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; padding: 3px 9px; border-radius: 3px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .modal-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.6;
+    padding: 11px;
+    background: rgba(255,255,255,0.025);
+    border-radius: 4px;
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1 id="main-title">India's Crude Oil Imports</h1>
+    <div class="subtitle" id="main-subtitle">Country-wise share of total crude imports &nbsp;·&nbsp; 2000 – 2025 &nbsp;·&nbsp; Hover to inspect any year</div>
+  </div>
+  <div class="tabs-container">
+    <button class="tab-btn active" data-tab="imports">OIL IMPORTS</button>
+    <button class="tab-btn" data-tab="energy">ENERGY MIX</button>
+  </div>
+  <div class="dep-badge" id="dep-badge-container">
+    <strong id="dep-val">88.6%</strong>
+    <span id="dep-label">IMPORT DEPENDENCY</span>
+  </div>
+</header>
+
+<div class="main">
+  <div class="legend-panel">
+    <div class="legend-title" id="legend-title">Suppliers</div>
+    <div id="legend-items"></div>
+    <div class="leg-hint">Click to highlight<br>a single country</div>
+  </div>
+
+  <div class="chart-area">
+    <div class="chart-container" id="chart-container">
+      <svg class="chart-svg" id="chart-svg"></svg>
+      <div class="tooltip" id="tooltip">
+        <div class="tt-year" id="tt-year"></div>
+        <div id="tt-rows"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span class="footer-note">Reuters · EIA · Ministry of Commerce (HS-2709) · PPAC · NBR · ORF · Visual Capitalist / Energy Institute</span>
+  <button class="sources-btn" id="sources-btn">📄 SOURCES</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <button class="modal-close" id="modal-close">✕ CLOSE</button>
+    <h2>Data Sources</h2>
+    <div class="modal-sub" id="modal-sub">Country-wise crude oil import shares · 2000–2025</div>
+
+    <div id="sources-list">
+    <div class="src-item">
+      <div class="src-org">REUTERS / MINISTRY OF PETROLEUM & NATURAL GAS, INDIA</div>
+      <div class="src-title">India Country-wise Crude Oil Imports 2001–2012 (barrels/day)</div>
+      <div class="src-desc">Primary anchor for 2000–2012 period. Provides exact thousand b/d for Saudi, Iraq, Iran, Kuwait, UAE, Yemen, Oman, Qatar, Nigeria, Venezuela, Angola, Mexico etc. Converted to % of total.</div>
+      <a href="https://www.reuters.com/article/india-crude-import-idINL4E8IU4HI20120806" target="_blank">reuters.com/article/india-crude-import-idINL4E8IU4HI20120806</a>
+    </div>
+    <hr class="src-div">
+
+    <div class="src-item">
+      <div class="src-org">MINISTRY OF COMMERCE & INDUSTRY, GOVT. OF INDIA</div>
+      <div class="src-title">MEIDB Commodity-wise Import Data — HS Code 2709</div>
+      <div class="src-desc">Official year-by-year country shares 2006–2025. Used in IJFMR/JNU 2025 paper. Confirms Iran 2nd-largest in 2009-10; Russia under 1% through 2021; Russia ~36% by 2024-25.</div>
+      <a href="https://tradestat.commerce.gov.in/meidb/commoditywise_import" target="_blank">tradestat.commerce.gov.in/meidb/commoditywise_import</a>
+    </div>
+    <hr class="src-div">
+
+    <div class="src-item">
+      <div class="src-org">U.S. ENERGY INFORMATION ADMINISTRATION (EIA)</div>
+      <div class="src-title">Country Analysis Brief: India — February 2025</div>
+      <div class="src-desc">2023 breakdown: Russia 39%, Iraq 19%, Saudi 16%, UAE 5%, Kuwait 4%, USA 4%. Confirms Russia was ~2.5% before Feb 2022 invasion.</div>
+      <a href="https://www.eia.gov/international/content/analysis/countries_long/India/pdf/India.pdf" target="_blank">eia.gov/international/content/analysis/countries_long/India/pdf/India.pdf</a>
+    </div>
+    <hr class="src-div">
+
+    <div class="src-item">
+      <div class="src-org">NATIONAL BUREAU OF ASIAN RESEARCH (NBR)</div>
+      <div class="src-title">Oil for India</div>
+      <div class="src-desc">2021 anchor: Iraq 24%, Saudi 16%, USA 10%, Russia 2%. 2024 (May): Russia 41%, Iraq 20%, Saudi 11%, USA 4%. Also provides pre-war baseline context.</div>
+      <a href="https://www.nbr.org/publication/oil-for-india/" target="_blank">nbr.org/publication/oil-for-india/</a>
+    </div>
+    <hr class="src-div">
+
+    <div class="src-item">
+      <div class="src-org">OBSERVER RESEARCH FOUNDATION (ORF)</div>
+      <div class="src-title">India's Oil Imports: Trends in Diversification</div>
+      <div class="src-desc">2011-12 West Asia breakdown: Saudi ~17%, Iran ~11.3%, Iraq ~10.5%, Kuwait ~7%, UAE ~9%. Iran JCPOA bounce: 12.7 MMT in 2015-16, 27.2 MMT in 2016-17. Africa ~20% throughout 2006-2018.</div>
+      <a href="https://www.orfonline.org/expert-speak/indias-oil-imports" target="_blank">orfonline.org/expert-speak/indias-oil-imports</a>
+    </div>
+    <hr class="src-div">
+
+    <div class="src-item">
+      <div class="src-org">BUSINESS STANDARD / PTI — MAY 2019</div>
+      <div class="src-title">Iraq Remains India's Top Oil Supplier in FY19</div>
+      <div class="src-desc">FY2018-19: Iraq #1, Saudi 40.33 MMT (#2), Iran 23.9 MMT (#3 → zero by May 2019), UAE 17.49 MMT (#4), Venezuela 17.32 MMT (#5), Nigeria 16.83 MMT (#6). Kuwait declining since 2013-14.</div>
+      <a href="https://www.business-standard.com/article/pti-stories/iraq-continues-to-be-india-s-top-oil-supplier-imports-from-us-rises-4-folds-119050100471_1.html" target="_blank">business-standard.com · Iraq top supplier FY19</a>
+    </div>
+    <hr class="src-div">
+
+    <div class="src-item">
+      <div class="src-org">VISUAL CAPITALIST / ENERGY INSTITUTE (2025)</div>
+      <div class="src-title">Visualizing India's Imports of Crude Oil by Country</div>
+      <div class="src-desc">2024: Russia 37%, Iraq 21%, Saudi 11%, USA 9%. Based on Energy Institute Statistical Review of World Energy. Iraq is 2nd-largest after China for Russian oil.</div>
+      <a href="https://www.visualcapitalist.com/indias-imports-of-crude-oil-by-country/" target="_blank">visualcapitalist.com/indias-imports-of-crude-oil-by-country/</a>
+    </div>
+    <hr class="src-div">
+
+    <div class="src-item">
+      <div class="src-org">COUNCIL ON FOREIGN RELATIONS (CFR) — 2026</div>
+      <div class="src-title">Oil Energy, India–U.S. Relations, and the Russia Conundrum</div>
+      <div class="src-desc">Historical narrative: West Asia >70% pre-2005. Venezuela 6.7% in 2018 → 0.3% by 2025 (US sanctions). USA entered top-10 by 2018-19 after export ban lifted in 2015.</div>
+      <a href="https://www.cfr.org/articles/oil-energy-india-u-s-relations-and-the-russia-conundrum" target="_blank">cfr.org/articles/oil-energy-india-u-s-relations-and-the-russia-conundrum</a>
+    </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────────────
+let DATA = null;
+let activeTab = 'imports';
+
+let YEARS = [];
+let DEPENDENCY = null;
+let COUNTRIES = [];
+let EVENTS = [];
+let MAX_Y = 45;
+
+const dimmed = new Set();
+let hoverIdx = null;
+
+const PAD = { top: 28, right: 90, bottom: 46, left: 46 };
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+function getSize() {
+  const c = document.getElementById('chart-container');
+  return { W: c.clientWidth, H: c.clientHeight };
+}
+
+function xS(i, W) {
+  return PAD.left + (i / (YEARS.length - 1)) * (W - PAD.left - PAD.right);
+}
+
+function yS(v, H) {
+  return PAD.top + (1 - Math.min(v, MAX_Y) / MAX_Y) * (H - PAD.top - PAD.bottom);
+}
+
+// ── LEGEND ───────────────────────────────────────────────────────────────────
+function toggleCountry(id) {
+  const allOthersDimmed = COUNTRIES.every(x => x.id === id || dimmed.has(x.id)) && !dimmed.has(id);
+  dimmed.clear();
+  if (!allOthersDimmed) {
+    COUNTRIES.forEach(x => {
+      if (x.id !== id) dimmed.add(x.id);
+    });
+  }
+  render();
+  updateLegend(hoverIdx !== null ? hoverIdx : YEARS.length - 1);
+}
+
+function buildLegend() {
+  const wrap = document.getElementById('legend-items');
+  wrap.innerHTML = '';
+  COUNTRIES.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'legend-item';
+    d.dataset.id = c.id;
+    d.innerHTML = `
+      <div class="leg-swatch" style="background:${c.color}"></div>
+      <span class="leg-name">${c.label}</span>
+      <span class="leg-val" id="lv-${c.id}">—</span>
+    `;
+    d.addEventListener('click', () => {
+      toggleCountry(c.id);
+    });
+    wrap.appendChild(d);
+  });
+}
+
+function updateLegend(idx) {
+  COUNTRIES.forEach(c => {
+    const el = document.querySelector(`.legend-item[data-id="${c.id}"]`);
+    if (el) el.classList.toggle('dimmed', dimmed.has(c.id));
+    const lv = document.getElementById(`lv-${c.id}`);
+    if (lv) {
+      if (dimmed.has(c.id)) { lv.textContent = '—'; return; }
+      const v = c.d[idx];
+      lv.textContent = v === 0 ? '0%' : v.toFixed(1) + '%';
+      lv.style.color = v > 0 ? c.color : 'var(--muted)';
+    }
+  });
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+function render(h) {
+  if (h !== undefined) hoverIdx = h;
+  const { W, H } = getSize();
+  if (!W || !H) return;
+
+  const svg = document.getElementById('chart-svg');
+  svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    (parent || svg).appendChild(e);
+    return e;
+  }
+
+  function txt(content, attrs, parent) {
+    const e = el('text', attrs, parent);
+    e.textContent = content;
+    return e;
+  }
+
+  // ── GRID ──
+  const gridSteps = [];
+  for (let pct = 0; pct <= MAX_Y; pct += 5) {
+    gridSteps.push(pct);
+  }
+  gridSteps.forEach(pct => {
+    const y = yS(pct, H);
+    el('line', {
+      x1: PAD.left, x2: W - PAD.right, y1: y, y2: y,
+      stroke: pct === 0 ? '#2a2a3a' : '#161625',
+      'stroke-width': 1,
+      ...(pct > 0 && { 'stroke-dasharray': '3,5' })
+    });
+    txt(pct + '%', {
+      x: PAD.left - 7, y: y + 4,
+      'font-family': "'IBM Plex Mono',monospace",
+      'font-size': 10, fill: '#4a4a60',
+      'text-anchor': 'end'
+    });
+  });
+
+  // ── X AXIS ──
+  YEARS.forEach((yr, i) => {
+    const x = xS(i, W);
+    const isMajor = yr % 5 === 0;
+    el('line', {
+      x1: x, x2: x,
+      y1: H - PAD.bottom,
+      y2: H - PAD.bottom + (isMajor ? 6 : 3),
+      stroke: '#2a2a3a'
+    });
+    if (isMajor) {
+      txt(yr, {
+        x, y: H - PAD.bottom + 18,
+        'font-family': "'IBM Plex Mono',monospace",
+        'font-size': 11, fill: '#5a5a7a',
+        'text-anchor': 'middle',
+        'font-weight': 600
+      });
+    }
+  });
+
+  // X axis baseline
+  el('line', {
+    x1: PAD.left, x2: W - PAD.right,
+    y1: H - PAD.bottom, y2: H - PAD.bottom,
+    stroke: '#2a2a3a'
+  });
+
+  // ── GEOPOLITICAL EVENTS ──
+
+  EVENTS.forEach(ev => {
+    const i = YEARS.indexOf(ev.yr);
+    if (i < 0) return;
+    const x = xS(i, W);
+    el('line', {
+      x1: x, x2: x,
+      y1: PAD.top, y2: H - PAD.bottom,
+      stroke: 'rgba(255,255,255,0.15)'
+    });
+    txt(ev.label, {
+      x: x + (ev.side * 4),
+      y: PAD.top + 14,
+      'font-family': "'IBM Plex Mono',monospace",
+      'font-size': 9, fill: 'rgba(255,255,255,0.25)',
+      'text-anchor': ev.side > 0 ? 'start' : 'end'
+    });
+  });
+
+  // ── LINES ──
+  // Draw dimmed ones first, active on top
+  const sorted = [...COUNTRIES].sort((a, b) =>
+    (dimmed.has(a.id) ? 0 : 1) - (dimmed.has(b.id) ? 0 : 1)
+  );
+
+  sorted.forEach(c => {
+    const isDim = dimmed.has(c.id);
+    const pts = c.d.map((v, i) => `${xS(i, W).toFixed(1)},${yS(v, H).toFixed(1)}`);
+
+    el('path', {
+      d: 'M ' + pts.join(' L '),
+      stroke: c.color,
+      'stroke-width': isDim ? 1.2 : (hoverIdx !== null ? 2.0 : 2.2),
+      fill: 'none',
+      opacity: isDim ? 0.08 : 0.88,
+      'stroke-linejoin': 'round',
+      'stroke-linecap': 'round',
+    });
+
+    // Dots at every point — small normally, bigger on hover year
+    c.d.forEach((v, i) => {
+      const isHY = hoverIdx === i;
+      if (!isHY && i % 2 !== 0 && !isDim) return; // thin out non-hover dots
+      el('circle', {
+        cx: xS(i, W), cy: yS(v, H),
+        r: isHY ? 5.5 : 2.5,
+        fill: c.color,
+        opacity: isDim ? 0.06 : isHY ? 1 : 0.55,
+        ...(isHY && { 'stroke': 'rgba(0,0,0,0.4)', 'stroke-width': 1.5 })
+      });
+    });
+
+    // End label (2025)
+    if (!isDim) {
+      const lastV = c.d[c.d.length - 1];
+      const lx = xS(YEARS.length - 1, W) + 7;
+      const ly = yS(lastV, H);
+      const short = c.label
+        .replace('Saudi Arabia','Saudi')
+        .replace('Venezuela','Venez.')
+        .replace('Nigeria','Nig.')
+        .replace('Angola','Ang.')
+        .replace('Kuwait','Kwt');
+      txt(short, {
+        x: lx, y: ly,
+        'font-family': "'IBM Plex Mono',monospace",
+        'font-size': 10, fill: c.color,
+        'font-weight': 600,
+        'dominant-baseline': 'middle'
+      });
+    }
+  });
+
+  // ── HOVER SCRUBBER ──
+  if (hoverIdx !== null) {
+    const x = xS(hoverIdx, W);
+    el('line', {
+      x1: x, x2: x,
+      y1: PAD.top, y2: H - PAD.bottom,
+      stroke: 'rgba(240,165,0,0.35)',
+      'stroke-width': 1.5
+    });
+    txt(YEARS[hoverIdx], {
+      x, y: H - PAD.bottom + 34,
+      'font-family': "'IBM Plex Mono',monospace",
+      'font-size': 13, fill: 'var(--accent)',
+      'font-weight': 700, 'text-anchor': 'middle'
+    });
+  }
+
+  // ── INVISIBLE MOUSE CAPTURE OVERLAY ──
+  const ov = el('rect', {
+    x: PAD.left, y: PAD.top,
+    width: W - PAD.left - PAD.right,
+    height: H - PAD.top - PAD.bottom,
+    fill: 'transparent',
+    style: 'cursor:crosshair'
+  });
+
+  ov.addEventListener('mousemove', e => {
+    const r = svg.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - r.left - PAD.left) / (W - PAD.left - PAD.right)));
+    const idx = Math.round(frac * (YEARS.length - 1));
+    if (idx !== hoverIdx) {
+      render(idx);
+      updateLegend(idx);
+      if (DEPENDENCY) document.getElementById('dep-val').textContent = DEPENDENCY[YEARS[idx]];
+    }
+    showTT(e, idx);
+  });
+
+  ov.addEventListener('mouseleave', (e) => {
+    const r = svg.getBoundingClientRect();
+    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) return;
+    hoverIdx = null;
+    render();
+    updateLegend(YEARS.length - 1);
+    if (DEPENDENCY) document.getElementById('dep-val').textContent = DEPENDENCY[YEARS[YEARS.length - 1]];
+    hideTT();
+  });
+
+  ov.addEventListener('click', e => {
+    if (hoverIdx === null) return;
+    const r = svg.getBoundingClientRect();
+    const my = e.clientY - r.top;
+    
+    let closestId = null;
+    let minD = Infinity;
+
+    COUNTRIES.forEach(c => {
+      const cy = yS(c.d[hoverIdx], H);
+      const dist = Math.abs(my - cy);
+      if (dist < minD && dist < 30) {
+        minD = dist;
+        closestId = c.id;
+      }
+    });
+
+    if (closestId) {
+      toggleCountry(closestId);
+    }
+  });
+}
+
+// ── TOOLTIP ──────────────────────────────────────────────────────────────────
+function showTT(e, idx) {
+  const tt = document.getElementById('tooltip');
+  const cont = document.getElementById('chart-container');
+  const cr = cont.getBoundingClientRect();
+
+  document.getElementById('tt-year').textContent = YEARS[idx];
+
+  const rows = COUNTRIES
+    .filter(c => !dimmed.has(c.id) && c.d[idx] > 0)
+    .map(c => ({ c, v: c.d[idx] }))
+    .sort((a, b) => b.v - a.v);
+
+  document.getElementById('tt-rows').innerHTML = rows.map(({ c, v }) =>
+    `<div class="tt-row">
+      <div class="tt-dot" style="background:${c.color}"></div>
+      <span class="tt-name">${c.label}</span>
+      <span class="tt-val" style="color:${c.color}">${v.toFixed(1)}%</span>
+    </div>`
+  ).join('');
+
+  tt.classList.add('vis');
+
+  let left = e.clientX - cr.left + 18;
+  let top  = e.clientY - cr.top  - 30;
+  if (left + 210 > cr.width) left = e.clientX - cr.left - 220;
+  if (top < 0) top = 4;
+  tt.style.left = left + 'px';
+  tt.style.top  = top  + 'px';
+}
+
+function hideTT() {
+  document.getElementById('tooltip').classList.remove('vis');
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+const mOverlay = document.getElementById('modal-overlay');
+document.getElementById('sources-btn').addEventListener('click', () => mOverlay.classList.add('open'));
+document.getElementById('modal-close').addEventListener('click', () => mOverlay.classList.remove('open'));
+mOverlay.addEventListener('click', e => { if (e.target === mOverlay) mOverlay.classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') mOverlay.classList.remove('open'); });
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+async function init() {
+  const res = await fetch('data.json');
+  DATA = await res.json();
+  
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      switchTab(e.target.dataset.tab);
+    });
+  });
+
+  switchTab('imports');
+  
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 80); });
+}
+
+function switchTab(tabId) {
+  activeTab = tabId;
+  const tabInfo = DATA[tabId];
+  
+  YEARS = tabInfo.years || DATA.years;
+  DEPENDENCY = tabInfo.dependency;
+  COUNTRIES = tabInfo.countries;
+  EVENTS = tabInfo.events;
+  MAX_Y = tabInfo.max_y || 45;
+  
+  document.getElementById('main-title').textContent = tabInfo.title;
+  document.getElementById('main-subtitle').textContent = tabInfo.subtitle;
+  document.getElementById('legend-title').textContent = tabInfo.legendTitle;
+  
+  const depEl = document.getElementById('dep-badge-container');
+  if (DEPENDENCY) {
+    depEl.style.display = 'block';
+    document.getElementById('dep-label').textContent = tabInfo.dependencyLabel;
+    document.getElementById('dep-val').textContent = DEPENDENCY[YEARS[YEARS.length - 1]];
+  } else {
+    depEl.style.display = 'none';
+  }
+  
+  document.getElementById('modal-sub').textContent = tabInfo.subtitle;
+  document.getElementById('sources-list').innerHTML = tabInfo.sourcesHtml;
+  
+  dimmed.clear();
+  hoverIdx = null;
+  
+  buildLegend();
+  updateLegend(YEARS.length - 1);
+  render();
+}
+
+init();
+</script>
+</body>
+</html>

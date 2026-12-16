@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Newton's Cannon — Interactive lunar orbital terrain clearance simulator. Discover which circular orbits around the Moon avoid crashing into terrain." />
+  <title>Newton's Cannon — Orbital Terrain Clearance Simulator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>" />
+</head>
+<body>
+  <div id="app">
+    <!-- Left Control Panel -->
+    <aside id="control-panel">
+      <header class="app-header">
+        <h1 class="app-title">Newton's Cannon</h1>
+        <p class="app-subtitle">Orbital Terrain Clearance Simulator — Which circular orbits avoid crashing into terrain?</p>
+      </header>
+
+      <!-- Planet Selector -->
+      <div class="glass-card">
+        <div class="card-label">Data Source</div>
+        <select id="planet-select">
+          <option value="synthetic">Synthetic (Demo)</option>
+          <option value="moon">Moon (LOLA GDR)</option>
+        </select>
+      </div>
+
+      <!-- Altitude Control -->
+      <div class="glass-card altitude-group">
+        <div class="card-label">Orbit Altitude</div>
+        <div class="altitude-display">
+          <span class="altitude-value" id="altitude-display">15.0</span>
+          <span class="altitude-unit">km</span>
+          <input type="number" class="num-input" id="altitude-input" value="15.0" min="0" max="100" step="0.1" />
+        </div>
+        <input type="range" id="altitude-slider" min="0" max="100" step="0.1" value="15" />
+        <div class="slider-labels">
+          <span>0 km</span>
+          <span>50 km</span>
+          <span>100 km</span>
+        </div>
+      </div>
+
+      <!-- Sweep Controls -->
+      <div class="glass-card">
+        <div class="card-label">Orbit Sweep</div>
+        <button class="btn btn-primary w-full" id="btn-sweep">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Sweep Orbits
+        </button>
+        <div class="progress-bar-container mt-sm hidden" id="sweep-progress-container">
+          <div class="progress-bar" id="sweep-progress"></div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="glass-card hidden" id="results-card">
+        <div class="card-label">Sweep Results</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Clear Orbits</span>
+            <span class="stat-value safe" id="stat-clear">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Obstructed</span>
+            <span class="stat-value danger" id="stat-blocked">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Clear %</span>
+            <span class="stat-value" id="stat-percent">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Min Clearance</span>
+            <span class="stat-value" id="stat-min-clear">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lowest Safe Altitude -->
+      <div class="glass-card">
+        <div class="card-label">Lowest Safe Altitude</div>
+        <div class="stat-item">
+          <span class="stat-value safe" id="lowest-safe-value" style="font-size:1.3rem">Searching...</span>
+        </div>
+        <button class="btn btn-secondary btn-sm w-full mt-sm" id="btn-find-lowest">
+          Recalculate
+        </button>
+        <div class="progress-bar-container mt-sm hidden" id="lowest-progress-container">
+          <div class="progress-bar" id="lowest-progress"></div>
+        </div>
+      </div>
+
+      <!-- Selected Orbit Info -->
+      <div class="glass-card hidden" id="selected-orbit-card">
+        <div class="card-label">Selected Orbit</div>
+        <div class="orbit-info" id="orbit-info">
+          <span class="orbit-dot clear" id="orbit-status-dot"></span>
+          <span id="orbit-info-text">—</span>
+        </div>
+        <div class="btn-group mt-sm">
+          <button class="btn btn-primary btn-sm" id="btn-explore" disabled>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Explore Collisions
+          </button>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="glass-card">
+        <div class="card-label">Display</div>
+        <div class="flex-between mb-sm">
+          <span style="font-size:0.75rem;color:var(--text-secondary)">Terrain Exaggeration</span>
+          <span class="exag-badge" id="exag-label">10×</span>
+        </div>
+        <select id="exag-select">
+          <option value="5">5× Exaggeration</option>
+          <option value="10" selected>10× Exaggeration</option>
+          <option value="20">20× Exaggeration</option>
+          <option value="50">50× Exaggeration</option>
+        </select>
+        <p style="font-size:0.6rem;color:var(--text-muted);margin-top:6px">
+          ⚠ Vertical exaggeration for visibility. Real lunar relief is subtle (~20 km over 1737 km radius).
+        </p>
+      </div>
+
+      <!-- Advanced -->
+      <details class="glass-card" style="cursor:pointer">
+        <summary class="card-label" style="list-style:none;cursor:pointer">▸ Advanced Settings</summary>
+        <div class="mt-sm">
+          <div class="flex-between mb-sm">
+            <label style="font-size:0.75rem;color:var(--text-secondary)">Inc Step (°)</label>
+            <input type="number" class="num-input" id="inc-step" value="2" min="1" max="30" step="1" />
+          </div>
+          <div class="flex-between mb-sm">
+            <label style="font-size:0.75rem;color:var(--text-secondary)">RAAN Step (°)</label>
+            <input type="number" class="num-input" id="raan-step" value="4" min="1" max="30" step="1" />
+          </div>
+          <div class="flex-between">
+            <label style="font-size:0.75rem;color:var(--text-secondary)">Orbit Samples</label>
+            <input type="number" class="num-input" id="orbit-samples" value="720" min="100" max="3600" step="100" />
+          </div>
+        </div>
+      </details>
+    </aside>
+
+    <!-- Center: 3D Globe -->
+    <div id="globe-container">
+      <div class="loading-overlay" id="globe-loading">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loading-text">Loading terrain data...</div>
+      </div>
+
+      <!-- Collision Navigator — appears over the globe when exploring collision zones -->
+      <div id="collision-nav" class="hidden">
+        <div class="collision-nav-header">
+          <span class="collision-nav-icon">⚠</span>
+          <span id="collision-zone-count">0 Collision Zones Found</span>
+          <button class="btn-nav-close" id="btn-close-nav" title="Close navigator">✕</button>
+        </div>
+        <div class="collision-nav-controls">
+          <button class="btn btn-secondary btn-sm" id="btn-prev-collision">← Prev</button>
+          <span id="collision-index-label" class="collision-index">—</span>
+          <button class="btn btn-secondary btn-sm" id="btn-next-collision">Next →</button>
+        </div>
+        <div id="collision-detail-text" class="collision-detail"></div>
+      </div>
+    </div>
+
+    <!-- Bottom: Heatmap -->
+    <div id="heatmap-container">
+      <div class="heatmap-header">
+        <span class="heatmap-title">Orbit Sweep Heatmap — Click a cell to select orbit</span>
+        <span class="heatmap-title" id="heatmap-tooltip-text" style="color:var(--text-primary)"></span>
+      </div>
+      <canvas id="heatmap-canvas"></canvas>
+      <div class="loading-overlay hidden" id="heatmap-loading">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Run a sweep to visualize orbit clearance</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tooltip -->
+  <div class="tooltip hidden" id="heatmap-tooltip"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
