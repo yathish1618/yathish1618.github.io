@@ -1,9 +1,0 @@
-{
-  "width": 1440,
-  "height": 720,
-  "ref_radius_km": 1737.4,
-  "elev_offset_m": 20000,
-  "elev_scale": 1,
-  "min_elev_m": -8878.5,
-  "max_elev_m": 10504.0
-}
